@@ -47,6 +47,23 @@ broker = EventBroker()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    
+    # LangSmith observability: LangChain reads these from os.environ, not from
+    # our Settings object, so we push them explicitly at startup.
+    from config import get_settings
+    import os
+    s = get_settings()
+    if s.langchain_api_key:
+        os.environ["LANGCHAIN_TRACING_V2"] = str(s.langchain_tracing_v2).lower()
+        os.environ["LANGCHAIN_API_KEY"] = s.langchain_api_key
+        os.environ["LANGCHAIN_PROJECT"] = s.langchain_project
+        if s.langchain_tracing_v2:
+            print(f"✅ LangSmith tracing enabled → project: '{s.langchain_project}'")
+        else:
+            print("ℹ️  LangSmith key present but LANGCHAIN_TRACING_V2=false. Set it to true to enable tracing.")
+    else:
+        print("ℹ️  LangSmith not configured (no LANGCHAIN_API_KEY). Running without cloud observability.")
+    
     yield
 
 app = FastAPI(title="IT Helpdesk Autonomous Agent", version="1.0.0", lifespan=lifespan)
