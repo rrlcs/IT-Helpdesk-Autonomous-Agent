@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Helpdesk Autonomous Agent</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        h1 {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: -webkit-linear-gradient(0deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--text-muted);
+            margin-top: 0;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 16px;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: white;
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stream-box {
+            background: #020617;
+            border-radius: 8px;
+            padding: 16px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #a7f3d0;
+            border: 1px solid var(--border-color);
+        }
+
+        .stream-entry {
+            margin-bottom: 8px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .event-tool { color: #60a5fa; }
+        .event-llm { color: #c084fc; }
+        .event-node { color: #fbbf24; }
+        .event-completed { color: #34d399; }
+
+        .otp-section {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--border-color);
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            background-color: rgba(0,0,0,0.6); 
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background-color: var(--bg-color);
+            margin: 10% auto; 
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            width: 80%;
+            max-width: 800px;
+            border-radius: 12px;
+            max-height: 70vh;
+            overflow-y: auto;
+            color: var(--text-main);
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .close {
+            color: var(--text-muted);
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover {
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Autonomous AI Helpdesk</h1>
+        <p class="subtitle">Powered by LangGraph & GPT-4o</p>
+
+            <!-- Left Panel: Submission Form -->
+        <div class="glass-panel">
+            <h2>Submit a Request</h2>
+            <form id="ticketForm">
+                <label for="ticketId">Jira Issue Key (e.g. IT-123)</label>
+                <input type="text" id="ticketId" placeholder="TKT-123" required>
+
+                <label for="requesterId">Employee ID</label>
+                <input type="text" id="requesterId" value="USR-123" required>
+
+                <label for="description">Issue Description</label>
+                <textarea id="description" rows="4" placeholder="e.g. I need help installing Zoom, or my VPN keeps dropping..." required></textarea>
+
+                <div class="action-row">
+                    <button type="submit" id="submitBtn">Submit Ticket</button>
+                    <button type="button" id="auditBtn" style="background: var(--panel-bg); border: 1px solid var(--border-color);">View Audit Trail</button>
+                </div>
+            </form>
+
+            <div class="otp-section" id="otpSection">
+                <label for="otpCode">Identity Verification Required (OTP)</label>
+                <input type="text" id="otpCode" placeholder="Enter OTP (e.g. 123456)">
+                <button id="verifyBtn" style="background: var(--accent-success);">Verify Identity</button>
+            </div>
+        </div>
+
+        <!-- Right Panel: Stream & Status -->
+        <div class="glass-panel">
+            <h2>Agent Reasoning Stream <span id="currentTicket" style="color:var(--primary); font-size: 0.9rem; float:right;"></span></h2>
+            <div class="stream-box" id="streamBox">
+                <div class="stream-entry" style="color: var(--text-muted);">Waiting for ticket submission...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit Modal -->
+    <div id="auditModal" class="modal">
+        <div class="modal-content">
+            <span class="close" id="closeModal">&times;</span>
+            <h2>Audit Trail</h2>
+            <div id="auditContent">No data yet.</div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('ticketForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const streamBox = document.getElementById('streamBox');
+        const currentTicketLabel = document.getElementById('currentTicket');
+        const otpSection = document.getElementById('otpSection');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const otpCode = document.getElementById('otpCode');
+
+        let currentTicketId = null;
+        let ws = null;
+
+        function addStreamEntry(text, typeClass) {
+            const entry = document.createElement('div');
+            entry.className = `stream-entry ${typeClass}`;
+            entry.textContent = text;
+            streamBox.appendChild(entry);
+            streamBox.scrollTop = streamBox.scrollHeight;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Use the user-provided Jira Issue Key
+            currentTicketId = document.getElementById('ticketId').value.trim();
+            currentTicketLabel.textContent = currentTicketId;
+            
+            streamBox.innerHTML = '';
+            addStreamEntry(`Generating Ticket ${currentTicketId}...`, 'event-node');
+            submitBtn.disabled = true;
+
+            // Start WebSocket connection
+            connectWebSocket(currentTicketId);
+
+            // Trigger the API
+            try {
+                const response = await fetch(`/tickets/${currentTicketId}/process`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        requester_id: document.getElementById('requesterId').value,
+                        description: document.getElementById('description').value
+                    })
+                });
+                
+                if (!response.ok) throw new Error('API Error');
+            } catch (err) {
+                addStreamEntry(`Error submitting ticket: ${err.message}`, 'event-llm');
+                submitBtn.disabled = false;
+            }
+        });
+
+        function connectWebSocket(ticketId) {
+            if (ws) ws.close();
+            
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/tickets/${ticketId}`);
+
+            ws.onopen = () => addStreamEntry('Connected to Agent Stream...', 'event-completed');
+            
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                
+                if (data.error) {
+                    addStreamEntry(`Error: ${data.error}`, 'event-llm');
+                    return;
+                }
+
+                const eventType = data.event;
+                
+                // Prevent LLM stream tokens from spamming the UI
+                if (eventType === "on_chat_model_stream") return;
+                
+                const info = data.data;
+                const status = info.status || '';
+
+                if (info.require_otp) {
+                    otpSection.style.display = 'block';
+                }
+
+                if (info.tool) {
+                    addStreamEntry(`🛠️ TOOL: ${info.tool} [${status}]`, 'event-tool');
+                } else if (info.model) {
+                    addStreamEntry(`🧠 LLM: Thinking... [${status}]`, 'event-llm');
+                } else if (info.node) {
+                    addStreamEntry(`⚙️ NODE: ${info.node} [${status}]`, 'event-node');
+                    if (info.node === 'close' || info.node === 'escalate') {
+                        submitBtn.disabled = false;
+                    }
+                }
+            };
+
+            ws.onclose = () => {
+                addStreamEntry('Connection closed.', 'event-completed');
+                submitBtn.disabled = false;
+            };
+        }
+
+        verifyBtn.addEventListener('click', async () => {
+            if (!currentTicketId) return;
+            const otp = otpCode.value;
+            
+            try {
+                const response = await fetch(`/tickets/${currentTicketId}/verify-identity`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ otp: otp })
+                });
+                
+                if (response.ok) {
+                    addStreamEntry('✅ Identity Verified. Resuming agent...', 'event-success');
+                    otpSection.style.display = 'none';
+                    // The agent continues automatically in the backend, stream will catch it.
+                } else {
+                    addStreamEntry('❌ Invalid OTP.', 'event-llm');
+                }
+            } catch (err) {
+                addStreamEntry('Error verifying identity', 'event-llm');
+            }
+        });
+
+        // Modal Logic
+        const auditModal = document.getElementById('auditModal');
+        const auditBtn = document.getElementById('auditBtn');
+        const closeModal = document.getElementById('closeModal');
+        const auditContent = document.getElementById('auditContent');
+
+        auditBtn.addEventListener('click', async () => {
+            if (!currentTicketId) {
+                alert("Please submit a ticket or enter a Jira Issue Key first!");
+                return;
+            }
+            try {
+                const response = await fetch(`/tickets/${currentTicketId}/audit`);
+                const data = await response.json();
+                auditContent.textContent = JSON.stringify(data, null, 2);
+                auditModal.style.display = "block";
+            } catch (err) {
+                alert("Failed to fetch audit trail");
+            }
+        });
+
+        closeModal.addEventListener('click', () => {
+            auditModal.style.display = "none";
+        });
+
+        window.addEventListener('click', (event) => {
+            if (event.target == auditModal) {
+                auditModal.style.display = "none";
+            }
+        });
+    </script>
+</body>
+</html>
